@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Check workspace
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          enable_kvm: false
+          set_as_trusted_user: false
+
+      - name: Cache Bazel dependency downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/guf-bazel-repository
+          key: bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion', 'MODULE.bazel', 'MODULE.bazel.lock', 'go.mod', 'go.sum', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Check flake for all supported systems
+        run: nix flake check --impure --all-systems --no-build --no-update-lock-file
+
+      - name: Check pnpm lockfile
+        run: >-
+          nix develop --impure --no-update-lock-file .#guf --command
+          pnpm install --lockfile-only --frozen-lockfile --ignore-scripts
+
+      - name: Build Bazel targets
+        run: >-
+          nix develop --impure --no-update-lock-file .#guf --command
+          bazel build //... --lockfile_mode=error
+          --repository_cache="$RUNNER_TEMP/guf-bazel-repository"
+
+      - name: Check Rust formatting
+        run: >-
+          nix develop --impure --no-update-lock-file .#guf --command
+          bazel build //... --config=rustfmt --lockfile_mode=error
+          --repository_cache="$RUNNER_TEMP/guf-bazel-repository"
+
+      - name: Run Clippy
+        run: >-
+          nix develop --impure --no-update-lock-file .#guf --command
+          bazel build //... --config=clippy --lockfile_mode=error
+          --repository_cache="$RUNNER_TEMP/guf-bazel-repository"
