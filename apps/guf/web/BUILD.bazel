@@ -1,0 +1,16 @@
+load("@aspect_rules_js//js:defs.bzl", "js_run_devserver")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+
+npm_link_all_packages(name = "node_modules")
+
+js_run_devserver(
+    name = "web",
+    chdir = package_name(),
+    command = "./node_modules/.bin/vite",
+    data = [
+        ":node_modules",
+        "package.json",
+        "vite.config.js",
+    ] + glob(["src/**"]) + glob(["static/**"], allow_empty = True),
+    package_store_mode = "sandbox",
+)

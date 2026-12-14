@@ -1,0 +1,5 @@
+{
+  "name": "guf",
+  "private": true,
+  "packageManager": "pnpm@12.9.0"
+}
