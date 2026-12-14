@@ -1,0 +1,42 @@
+{
+  "checksum": "defd4f02d3f958007646cefc66b4091857f888e8ba3e82a458f9cee51b469cfe",
+  "conditions": {
+    "aarch64-apple-darwin": [
+      "aarch64-apple-darwin"
+    ],
+    "aarch64-unknown-linux-gnu": [
+      "aarch64-unknown-linux-gnu"
+    ],
+    "wasm32-unknown-unknown": [
+      "wasm32-unknown-unknown"
+    ],
+    "wasm32-wasip1": [
+      "wasm32-wasip1"
+    ],
+    "x86_64-pc-windows-msvc": [
+      "x86_64-pc-windows-msvc"
+    ],
+    "x86_64-unknown-linux-gnu": [
+      "x86_64-unknown-linux-gnu"
+    ],
+    "x86_64-unknown-nixos-gnu": [
+      "x86_64-unknown-nixos-gnu"
+    ]
+  },
+  "crates": {
+    "guf-cli 0.1.0": {
+      "common_attrs": {
+        "edition": "2024"
+      },
+      "name": "guf-cli",
+      "repository": null,
+      "targets": [],
+      "version": "0.1.0"
+    }
+  },
+  "direct_deps": [],
+  "direct_dev_deps": [],
+  "workspace_members": {
+    "guf-cli 0.1.0": "apps/guf/cli"
+  }
+}

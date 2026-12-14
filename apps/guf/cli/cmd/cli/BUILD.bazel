@@ -1,0 +1,13 @@
+load("@crates//:defs.bzl", "aliases", "all_crate_deps", "crate_edition")
+load("@rules_rust//rust:defs.bzl", "rust_binary")
+
+CARGO_PACKAGE = "apps/guf/cli"
+
+rust_binary(
+    name = "cli",
+    srcs = ["main.rs"],
+    aliases = aliases(package_name = CARGO_PACKAGE),
+    edition = crate_edition(package_name = CARGO_PACKAGE),
+    proc_macro_deps = all_crate_deps(proc_macro = True, package_name = CARGO_PACKAGE),
+    deps = all_crate_deps(normal = True, package_name = CARGO_PACKAGE),
+)

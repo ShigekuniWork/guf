@@ -1,0 +1,11 @@
+[package]
+name = "guf-cli"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "cli"
+path = "cmd/cli/main.rs"
+
+[dependencies]
