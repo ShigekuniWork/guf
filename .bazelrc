@@ -5,3 +5,8 @@ build:rustfmt --output_groups=rustfmt_checks
 
 build:clippy --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
 build:clippy --output_groups=clippy_checks
+
+common:ci --lockfile_mode=error
+common:ci --repository_cache=~/.cache/bazel-repository
+build:ci --disk_cache=~/.cache/bazel-disk
+test:ci --test_output=errors

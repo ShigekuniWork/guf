@@ -22,10 +22,12 @@ jobs:
     name: Check workspace
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+
     steps:
-      - name: Check out repository
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Install Nix
@@ -34,36 +36,35 @@ jobs:
           enable_kvm: false
           set_as_trusted_user: false
 
-      - name: Cache Bazel dependency downloads
+      - name: Cache Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.nix', 'flake.lock') }}
+          restore-prefixes-first-match: |
+            nix-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Cache Bazel repositories
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/guf-bazel-repository
-          key: bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion', 'MODULE.bazel', 'MODULE.bazel.lock', 'go.mod', 'go.sum', 'pnpm-lock.yaml') }}
+          path: ~/.cache/bazel-repository
+          key: bazel-repo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'MODULE.bazel', 'MODULE.bazel.lock', '**/Cargo.lock', 'cargo-bazel-lock.json', 'go.mod', 'go.sum', 'pnpm-lock.yaml') }}
           restore-keys: |
-            bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
+            bazel-repo-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Check flake for all supported systems
+      - name: Cache Bazel build artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-disk
+          key: bazel-disk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          restore-keys: |
+            bazel-disk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-
+
+      - name: Check Nix flake
         run: nix flake check --impure --all-systems --no-build --no-update-lock-file
 
-      - name: Check pnpm lockfile
-        run: >-
-          nix develop --impure --no-update-lock-file .#guf --command
-          pnpm install --lockfile-only --frozen-lockfile --ignore-scripts
-
-      - name: Build Bazel targets
-        run: >-
-          nix develop --impure --no-update-lock-file .#guf --command
-          bazel build //... --lockfile_mode=error
-          --repository_cache="$RUNNER_TEMP/guf-bazel-repository"
-
-      - name: Check Rust formatting
-        run: >-
-          nix develop --impure --no-update-lock-file .#guf --command
-          bazel build //... --config=rustfmt --lockfile_mode=error
-          --repository_cache="$RUNNER_TEMP/guf-bazel-repository"
-
-      - name: Run Clippy
-        run: >-
-          nix develop --impure --no-update-lock-file .#guf --command
-          bazel build //... --config=clippy --lockfile_mode=error
-          --repository_cache="$RUNNER_TEMP/guf-bazel-repository"
+      - name: Check workspace
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+        run: |
+          nix develop --impure --no-update-lock-file \
+            --command just ci "$BASE_REVISION"

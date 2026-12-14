@@ -4,6 +4,8 @@ mod bazel 'justfiles/bazel.just'
 mod lgtm 'justfiles/lgtm.just'
 # Format and lint Rust targets.
 mod rust 'justfiles/rust.just'
+# CI.
+mod ci 'justfiles/ci.just'
 
 default:
     @just --list
